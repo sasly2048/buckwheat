@@ -1,5 +1,6 @@
 package com.danilkinkin.buckwheat.autocapture
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,5 +20,13 @@ class PaymentSourcesTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun onlyBankSmsAreRead() {
+        val body = "Rs.500 debited from a/c XX12"
+        for (s in listOf("VM-HDFCBK", "AX-ICICIT-S", "JD-KOTAKB-T", "HDFC Bank")) assertTrue(s, isBankSender(s, body))
+        for (s in listOf("Rahul", "+91 98765 43210", "VM-HDFCBK-P", null)) assertFalse("$s", isBankSender(s, body))
+        assertFalse(isBankSender("VM-SWIGGY", "You paid Rs.500 for your order"))
     }
 }

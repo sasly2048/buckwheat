@@ -1,7 +1,9 @@
 package com.danilkinkin.buckwheat.autocapture
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 
@@ -25,8 +27,45 @@ class PaymentNotificationParserTest {
         assertNull(p("Bank", "Rs.500 credited to your account"))
     }
 
-    @Test fun mixedDebitCreditIsAmbiguousDrop() {
-        assertNull(p("Bank", "Rs.200 debited; Rs.5 cashback credited"))
+    @Test fun cashbackNoteDoesNotHideTheDebit() {
+        for (text in listOf(
+            "Rs.200 debited; Rs.5 cashback credited",
+            "Paid ₹200 to Swiggy. You won ₹5.50 cashback!",
+            "You paid ₹200 to Swiggy and earned ₹5 cashback",
+        )) {
+            val r = p("PhonePe", text)!!
+            assertEquals(text, BigDecimal("200"), r.amount)
+            assertTrue(text, r.confident)
+        }
+        assertNull(p("Cashback received", "You received ₹20 cashback for paying Swiggy"))
+        assertNull(p("Paytm", "₹20 cashback added to your wallet"))
+    }
+
+    @Test fun mixedWordingAsksInsteadOfLogging() {
+        assertFalse(p("Bank", "Rs.200 debited, amount received by merchant")!!.confident)
+    }
+
+    @Test fun failedOrReversedPaymentsAreDropped() {
+        assertNull(p("GPay", "Payment of ₹500 to Swiggy failed. If debited, it will be returned"))
+        assertNull(p("Bank", "Rs.500 debited on 12-12 has been reversed"))
+        assertNull(p("Bank", "Refund: Rs.500 debited earlier credited back"))
+    }
+
+    // --- real-world bank SMS shapes ---
+    private fun check(text: String, amount: String, merchant: String?, ref: String?) {
+        val r = p("VM-BANK-S", text)!!
+        assertEquals(text, BigDecimal(amount), r.amount)
+        assertEquals(text, merchant, r.merchant)
+        assertEquals(text, ref, r.refId)
+        assertTrue(text, r.confident)
+    }
+
+    @Test fun parsesBankSmsFormats() {
+        check("Sent Rs.500.00\nFrom HDFC Bank A/C *1234\nTo SWIGGY\nOn 12/12/26\nRef 123456789012\nNot You?", "500.00", "SWIGGY", "123456789012")
+        check("Sent Rs.80.00 from Kotak Bank AC X1234 to chai@ybl on 12-12-26.UPI Ref 123456789012. Not you?", "80.00", "chai", "123456789012")
+        check("ICICI Bank Acct XX123 debited for Rs 250.00 on 12-Dec-26; ZOMATO credited. UPI:123456789012.", "250.00", "ZOMATO", "123456789012")
+        check("A/C X1234 debited by 99.0 on date 12Dec26 trf to RAJESH STORES Refno 123456789012", "99.0", "RAJESH STORES", "123456789012")
+        check("Spent Rs.1250 On HDFC Bank Card 1234 At AMAZON On 2026-12-12", "1250", "AMAZON", null)
     }
 
     @Test fun amountWithoutCurrencyMarkerRejected() {

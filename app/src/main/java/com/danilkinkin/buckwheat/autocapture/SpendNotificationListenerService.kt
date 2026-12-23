@@ -3,6 +3,8 @@ package com.danilkinkin.buckwheat.autocapture
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
+import com.danilkinkin.buckwheat.BuildConfig
 import com.danilkinkin.buckwheat.data.dao.AutoCaptureDao
 import com.danilkinkin.buckwheat.data.entities.AutoCaptureFingerprint
 import com.danilkinkin.buckwheat.data.entities.Transaction
@@ -53,7 +55,7 @@ class SpendNotificationListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         sbn ?: return
         if (!enabled) return
-        if (sbn.packageName !in monitoredPackages) return
+        if (sbn.packageName !in monitoredPackages && !isTestSource(sbn.packageName)) return
         // Guard the whole handler: it runs on the system binder thread, so an
         // unexpected throw must never propagate and kill the process.
         try {
@@ -69,6 +71,7 @@ class SpendNotificationListenerService : NotificationListenerService() {
             // Cheap keyword pre-filter before any regex work.
             val probe = ((title ?: "") + " " + (text ?: "") + " " + (bigText ?: "")).lowercase()
             if (DEBIT_HINTS.none { probe.contains(it) }) return
+            if (sbn.packageName in SMS_PACKAGES && !isBankSender(title, probe)) return
 
             val parsed = PaymentNotificationParser
                 .parse(sbn.packageName, title, text, bigText, sbn.postTime) ?: return
@@ -84,7 +87,11 @@ class SpendNotificationListenerService : NotificationListenerService() {
                         dedup.forget(parsed)
                         return@launch
                     }
-                    spendsRepository.addSpent(
+                    if (!parsed.confident) {
+                        CaptureNotifier.ask(applicationContext, parsed)
+                        return@launch
+                    }
+                    val uid = spendsRepository.addSpent(
                         Transaction(
                             type = TransactionType.SPENT,
                             value = parsed.amount,
@@ -92,6 +99,7 @@ class SpendNotificationListenerService : NotificationListenerService() {
                             comment = parsed.merchant ?: "",
                         )
                     )
+                    CaptureNotifier.added(applicationContext, parsed, uid)
                     for (key in keys) autoCaptureDao.insert(AutoCaptureFingerprint(key, parsed.postTime))
                     autoCaptureDao.prune(System.currentTimeMillis() - WINDOW_MS)
                     // A spend added from the background won't hit the Activity-paused
@@ -100,10 +108,11 @@ class SpendNotificationListenerService : NotificationListenerService() {
                     MinimalWidgetReceiver.requestUpdateData(applicationContext)
                 } catch (e: Exception) {
                     // Never crash the listener on a bad notification.
+                    Log.e(TAG, "Could not log a captured payment", e)
                 }
             }
         } catch (e: Exception) {
-            // swallow: hardening the binder-thread hot path
+            Log.e(TAG, "Could not read a notification", e)
         }
     }
 
@@ -112,7 +121,11 @@ class SpendNotificationListenerService : NotificationListenerService() {
         super.onDestroy()
     }
 
+    // Debug builds also accept "adb shell cmd notification post" for on-device testing.
+    private fun isTestSource(pkg: String) = BuildConfig.DEBUG && pkg == "com.android.shell"
+
     companion object {
+        private const val TAG = "AutoCapture"
         private const val WINDOW_MS = 600_000L
         private val DEBIT_HINTS = listOf(
             "debit", "spent", "paid", "sent", "deducted", "withdrawn", "purchase",

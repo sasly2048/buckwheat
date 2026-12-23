@@ -445,8 +445,9 @@ class SpendsRepository @Inject constructor(
                 prefs[finishPeriodDateStoreKey] != null
     }
 
-    suspend fun addSpent(newTransaction: Transaction) {
-        this.transactionDao.insert(newTransaction)
+    /** Returns the new transaction's uid. */
+    suspend fun addSpent(newTransaction: Transaction): Int {
+        val uid = this.transactionDao.insertAndGetId(newTransaction).toInt()
 
         context.budgetDataStore.edit {
             try {
@@ -491,6 +492,13 @@ class SpendsRepository @Inject constructor(
                 context.errorForReport = e.stackTraceToString()
             }
         }
+
+        return uid
+    }
+
+    /** Removes a spend by uid; does nothing if it is already gone. */
+    suspend fun removeSpentById(uid: Int) {
+        transactionDao.getById(uid)?.takeIf { it.type == TransactionType.SPENT }?.let { removeSpent(it) }
     }
 
     suspend fun removeSpent(transactionForRemove: Transaction) {

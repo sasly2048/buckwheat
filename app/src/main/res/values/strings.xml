@@ -152,4 +152,9 @@
     <string name="auto_capture_apps_label">Monitored apps</string>
     <string name="auto_capture_apps_save">Save</string>
     <string name="auto_capture_service_label">Buckwheat spend capture</string>
+    <string name="auto_capture_added" translatable="false">₹%1$s added to spends</string>
+    <string name="auto_capture_ask" translatable="false">Was ₹%1$s a spend?</string>
+    <string name="auto_capture_undo" translatable="false">Undo</string>
+    <string name="auto_capture_add" translatable="false">Add spend</string>
+    <string name="auto_capture_search" translatable="false">Search installed apps</string>
 </resources>

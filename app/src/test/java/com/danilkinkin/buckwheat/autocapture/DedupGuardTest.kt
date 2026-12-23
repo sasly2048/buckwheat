@@ -58,6 +58,25 @@ class DedupGuardTest {
         assertFalse(g.isDuplicate(pay("10", "A", null)))
     }
 
+    @Test fun sameAmountFromAnotherAppIsDuplicate() {
+        val g = guard()
+        val upi = pay("250", "Swiggy", "T2612121234").copy(source = "com.phonepe.app")
+        val sms = pay("250.00", "SWIGGY LIMITED", "123456789012").copy(source = "sms")
+        g.remember(upi)
+        now += 120_000L
+        assertTrue(g.isDuplicate(sms))
+        now += 60_001L
+        assertFalse(g.isDuplicate(sms))
+    }
+
+    @Test fun distinctPaymentsAreKept() {
+        val g = guard()
+        g.remember(pay("250", "Swiggy", "123456789012").copy(source = "a"))
+        assertFalse(g.isDuplicate(pay("250", "Zomato", "999999999999").copy(source = "b")))
+        assertFalse(g.isDuplicate(pay("250", "Zomato", null).copy(source = "a")))
+        assertFalse(g.isDuplicate(pay("25", "Zomato", null).copy(source = "b")))
+    }
+
     @Test fun evictsBeyondCapacity() {
         val g = guard()
         repeat(70) { g.remember(pay("$it", "m$it", null)) }
