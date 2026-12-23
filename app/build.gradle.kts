@@ -10,11 +10,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.danilkinkin.buckwheat"
+        // Own ID, so the fork installs next to the original Play Store app.
+        applicationId = "com.sasly2048.buckwheat"
         minSdk = 29
         targetSdk = 36
-        versionCode = 29
-        versionName = "4.8.0"
+        versionCode = 30
+        versionName = "4.8.0-autocapture.1"
         testInstrumentationRunner = "com.danilkinkin.buckwheat.CustomTestRunner"
     }
 

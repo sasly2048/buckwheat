@@ -11,4 +11,8 @@ data class ParsedPayment(
     val merchant: String?,
     val refId: String?,
     val postTime: Long,
+    /** Package of the app that reported it; used to spot the same payment across apps. */
+    val source: String = "",
+    /** False when debit and credit wording are mixed: ask the user instead of logging. */
+    val confident: Boolean = true,
 )

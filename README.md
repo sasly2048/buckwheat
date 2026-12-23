@@ -3,7 +3,20 @@
 [![Latest release][release-badge]](https://github.com/danilkinkin/buckwheat/releases)
 [![Crowdin localization][localization-badge]](https://translate.buckwheat.app)
 
-> **Note:** This is a **fork** of the original [danilkinkin/buckwheat](https://github.com/danilkinkin/buckwheat). It adds an optional **notification-driven automatic spend capture** feature: a notification listener reads payment-app alerts (UPI apps, bank apps such as Kotak811, CRED, super.money, etc.) and logs confident debits as spends automatically, with cross-app deduplication. All credit for the original app goes to its author. See the original repository for upstream releases and documentation.
+> **Note:** This is a **fork** of [danilkinkin/buckwheat](https://github.com/danilkinkin/buckwheat) that can log your spends automatically from payment notifications. It installs beside the original app as `com.sasly2048.buckwheat`. All credit for the original app goes to its author; the store links below lead to the original, without auto-capture.
+
+### Automatic spend capture (this fork)
+
+When a payment app or bank SMS notification says money was spent, the amount is added to your budget and you get a notification with **Undo**. If the wording is unclear, it asks first.
+
+- **Works out of the box with:** Kotak811, Kotak Mobile Banking, HDFC Bank, ICICI iMobile, Google Pay, PhonePe, Paytm, BHIM, CRED, super.money, and bank SMS in Google Messages or Samsung Messages. Any other installed app can be added in settings.
+- **Ignores:** money received, failed and reversed payments, personal chats and marketing SMS.
+- **Counts once:** the same payment reported by two apps within three minutes is added once.
+- **Private:** the app has no internet permission, so nothing it reads can leave your phone.
+
+**Install:** build it with `./gradlew assembleRelease` and install `app/build/outputs/apk/release/app-release.apk`.
+
+**Turn it on:** open settings, enable *Auto-capture spends*, then grant *Notification access*. If Android says the setting is restricted, open the phone's Settings > Apps > Buckwheat, tap the three dots, choose *Allow restricted settings*, and try again.
 
 [**Buckwheat**](https://buckwheat.app) is an app that helps you spend money wisely. 
 Writing down each spending sobers the mind and gives you an idea of how much and how you can spend.
