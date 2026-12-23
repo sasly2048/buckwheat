@@ -46,6 +46,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    kotlin {
+        // Match compileOptions, or the build fails on any JDK other than 17.
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
